@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>1-Bromo-2-chloroethene: Wrong vs Correct Mirror Plane</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'Roboto', sans-serif;
+        }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            backdrop-filter: blur(8px);
+            pointer-events: none;
+            font-size: 14px;
+            border-left: 4px solid #ffaa66;
+            max-width: 320px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+        #info h1 {
+            margin: 0 0 6px;
+            font-size: 1.2rem;
+        }
+        #info p {
+            margin: 4px 0;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+        .btn-container {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 200;
+            display: flex;
+            gap: 12px;
+        }
+        button {
+            background: #2c3e66;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 40px;
+            font-family: monospace;
+            font-weight: bold;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            transition: 0.2s;
+            font-size: 14px;
+            letter-spacing: 0.5px;
+        }
+        button:hover {
+            background: #1e2a4a;
+            transform: scale(1.02);
+        }
+        #status {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.6);
+            color: #ffaa66;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-family: monospace;
+            font-size: 12px;
+            pointer-events: none;
+            backdrop-filter: blur(4px);
+        }
+        @media (max-width: 700px) {
+            #info { font-size: 10px; padding: 8px 12px; top: 10px; left: 10px; max-width: 260px; }
+            #info h1 { font-size: 1rem; }
+            button { padding: 6px 12px; font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h1>🧪 trans-1-Bromo-2-chloroethene · C<sub>s</sub> symmetry</h1>
+        <p>🔴 <strong style="color:#ffaa66;">Initially: Wrong mirror plane (YZ, x=0)</strong> — reflection swaps Br and Cl → <strong>mismatch</strong>.<br>
+        ✅ Click <strong>"Show Correct Plane"</strong> → true molecular plane (XZ, y=0) → reflection <strong>perfectly aligns</strong>.<br>
+        🔁 You can toggle between wrong and correct planes.</p>
+    </div>
+    <div id="status">
+        ⚡ Current plane: <span id="plane-status">WRONG (YZ) - Mismatch</span>
+    </div>
+    <div class="btn-container">
+        <button id="show-correct-btn">✅ Show Correct Plane (Cs)</button>
+        <button id="show-wrong-btn">❌ Show Wrong Plane</button>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // --- Setup Scene, Camera, Renderers ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050b1a);
+        scene.fog = new THREE.FogExp2(0x050b1a, 0.008);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(3.5, 2.2, 5);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        const labelRenderer = new CSS2DRenderer();
+        labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        labelRenderer.domElement.style.position = 'absolute';
+        labelRenderer.domElement.style.top = '0px';
+        labelRenderer.domElement.style.left = '0px';
+        labelRenderer.domElement.style.pointerEvents = 'none';
+        document.body.appendChild(labelRenderer.domElement);
+
+        // --- Controls ---
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.autoRotate = false;
+        controls.enableZoom = true;
+        controls.zoomSpeed = 1.2;
+        controls.rotateSpeed = 1.0;
+        controls.target.set(0, 0, 0);
+
+        // --- Lighting ---
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        
+        const mainLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        mainLight.position.set(2, 4, 3);
+        mainLight.castShadow = true;
+        scene.add(mainLight);
+        
+        const fillLight = new THREE.PointLight(0x6688cc, 0.4);
+        fillLight.position.set(-1.5, 1, 2);
+        scene.add(fillLight);
+        
+        const backLight = new THREE.PointLight(0xffaa66, 0.35);
+        backLight.position.set(0, 1.5, -2.8);
+        scene.add(backLight);
+        
+        const rimLight = new THREE.PointLight(0x88aaff, 0.3);
+        rimLight.position.set(1.8, 0.8, -2);
+        scene.add(rimLight);
+        
+        // Ground grid (reference)
+        const gridHelper = new THREE.GridHelper(7, 20, 0x88aaff, 0x336699);
+        gridHelper.position.y = -1.4;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.2;
+        scene.add(gridHelper);
+
+        // Starfield background
+        const starGeometry = new THREE.BufferGeometry();
+        const starCount = 800;
+        const starPositions = new Float32Array(starCount * 3);
+        for (let i = 0; i < starCount; i++) {
+            starPositions[i*3] = (Math.random() - 0.5) * 200;
+            starPositions[i*3+1] = (Math.random() - 0.5) * 100;
+            starPositions[i*3+2] = (Math.random() - 0.5) * 80 - 40;
+        }
+        starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starMaterial = new THREE.PointsMaterial({ color: 0xaaccff, size: 0.07, transparent: true, opacity: 0.6 });
+        const stars = new THREE.Points(starGeometry, starMaterial);
+        scene.add(stars);
+
+        // --- Helper for CSS2D labels ---
+        function makeLabel(text, color, bgOpacity = 0.7) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            div.style.color = color;
+            div.style.fontSize = '14px';
+            div.style.fontWeight = 'bold';
+            div.style.textShadow = '1px 1px 0px black';
+            div.style.background = `rgba(15, 20, 35, ${bgOpacity})`;
+            div.style.padding = '2px 8px';
+            div.style.borderRadius = '20px';
+            div.style.border = `1px solid ${color}`;
+            div.style.fontFamily = 'monospace';
+            div.style.backdropFilter = 'blur(4px)';
+            return new CSS2DObject(div);
+        }
+
+        // ========== Build the molecule: trans-1-bromo-2-chloroethene ==========
+        // All atoms lie in the XZ plane (y = 0). C=C double bond along X axis.
+        const molGroup = new THREE.Group();
+        scene.add(molGroup);
+
+        // Reference positions (static, used for vibration)
+        const refPos = {
+            c1: new THREE.Vector3(-0.68, 0, 0),
+            c2: new THREE.Vector3(0.68, 0, 0),
+            br: new THREE.Vector3(-0.68, 0, 0.95),
+            cl: new THREE.Vector3(0.68, 0, -0.92),
+            h1: new THREE.Vector3(-0.68, 0, -0.85),
+            h2: new THREE.Vector3(0.68, 0, 0.85)
+        };
+
+        // Materials
+        const carbonMat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.3, metalness: 0.2 });
+        const bromineMat = new THREE.MeshStandardMaterial({ color: 0xaa5533, roughness: 0.25, metalness: 0.1 });
+        const chlorineMat = new THREE.MeshStandardMaterial({ color: 0x66cc66, roughness: 0.3 });
+        const hydrogenMat = new THREE.MeshStandardMaterial({ color: 0xaaddff, roughness: 0.4 });
+
+        // Create atom meshes
+        const c1 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 48, 48), carbonMat);
+        const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 48, 48), carbonMat);
+        const br = new THREE.Mesh(new THREE.SphereGeometry(0.45, 64, 64), bromineMat);
+        const cl = new THREE.Mesh(new THREE.SphereGeometry(0.42, 64, 64), chlorineMat);
+        const h1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 40, 40), hydrogenMat);
+        const h2 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 40, 40), hydrogenMat);
+
+        c1.position.copy(refPos.c1);
+        c2.position.copy(refPos.c2);
+        br.position.copy(refPos.br);
+        cl.position.copy(refPos.cl);
+        h1.position.copy(refPos.h1);
+        h2.position.copy(refPos.h2);
+
+        molGroup.add(c1, c2, br, cl, h1, h2);
+
+        // Bond creation helper
+        function addBond(parent, startVec, endVec, radius = 0.07, color = 0xccaa88) {
+            const start = new THREE.Vector3(startVec.x, startVec.y, startVec.z);
+            const end = new THREE.Vector3(endVec.x, endVec.y, endVec.z);
+            const dir = new THREE.Vector3().subVectors(end, start);
+            const length = dir.length();
+            const cylinder = new THREE.Mesh(
+                new THREE.CylinderGeometry(radius, radius, length, 12),
+                new THREE.MeshStandardMaterial({ color: color, roughness: 0.5 })
+            );
+            cylinder.position.copy(start.clone().add(end).multiplyScalar(0.5));
+            cylinder.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir.clone().normalize());
+            parent.add(cylinder);
+        }
+
+        function refreshBonds() {
+            const toRemove = [];
+            molGroup.children.forEach(child => {
+                if (child.isMesh && child.geometry.type === 'CylinderGeometry') {
+                    toRemove.push(child);
+                }
+            });
+            toRemove.forEach(child => molGroup.remove(child));
+            addBond(molGroup, c1.position, c2.position, 0.09, 0xccaa88);
+            addBond(molGroup, c1.position, c2.position, 0.05, 0xddbb99);
+            addBond(molGroup, c1.position, br.position, 0.08, 0xcc8866);
+            addBond(molGroup, c1.position, h1.position, 0.06, 0xaa8866);
+            addBond(molGroup, c2.position, cl.position, 0.08, 0x88aa66);
+            addBond(molGroup, c2.position, h2.position, 0.06, 0xaa8866);
+        }
+        refreshBonds();
+
+        // CSS2D Labels
+        const brLabel = makeLabel('Br', '#ffaa88');
+        brLabel.position.copy(refPos.br);
+        brLabel.position.y += 0.45;
+        const clLabel = makeLabel('Cl', '#aaffaa');
+        clLabel.position.copy(refPos.cl);
+        clLabel.position.y += 0.42;
+        const h1Label = makeLabel('H', '#aaffff');
+        h1Label.position.copy(refPos.h1);
+        h1Label.position.y += 0.28;
+        const h2Label = makeLabel('H', '#aaffff');
+        h2Label.position.copy(refPos.h2);
+        h2Label.position.y += 0.28;
+        const c1Label = makeLabel('C', '#cccccc');
+        c1Label.position.copy(refPos.c1);
+        c1Label.position.y += 0.38;
+        const c2Label = makeLabel('C', '#cccccc');
+        c2Label.position.copy(refPos.c2);
+        c2Label.position.y += 0.38;
+        molGroup.add(brLabel, clLabel, h1Label, h2Label, c1Label, c2Label);
+        
+        const titleLabel = makeLabel('trans-1-Bromo-2-chloroethene', '#88ffaa', 0.65);
+        titleLabel.position.set(0, 1.35, 0);
+        molGroup.add(titleLabel);
+
+        // ========== Mirror Planes ==========
+        // Wrong plane: YZ plane (x=0) - red tint
+        const wrongPlaneGeo = new THREE.PlaneGeometry(2.8, 2.8);
+        const wrongMaterial = new THREE.MeshPhongMaterial({
+            color: 0xff6666,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.35,
+            emissive: 0x441111
+        });
+        const wrongPlane = new THREE.Mesh(wrongPlaneGeo, wrongMaterial);
+        wrongPlane.rotation.y = Math.PI / 2; // YZ plane
+        wrongPlane.position.set(0, 0, 0);
+        
+        const wrongRingGeo = new THREE.RingGeometry(1.2, 1.55, 32);
+        const wrongRingMat = new THREE.MeshStandardMaterial({ color: 0xff8888, emissive: 0x552222, side: THREE.DoubleSide, transparent: true, opacity: 0.5 });
+        const wrongRing = new THREE.Mesh(wrongRingGeo, wrongRingMat);
+        wrongRing.rotation.y = Math.PI / 2;
+        wrongRing.position.set(0, 0, 0);
+        
+        // Correct plane: XZ plane (y=0) - green/blue tint
+        const correctPlaneGeo = new THREE.PlaneGeometry(2.8, 2.8);
+        const correctMaterial = new THREE.MeshPhongMaterial({
+            color: 0x44aaff,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0,
+            emissive: 0x004466
+        });
+        const correctPlane = new THREE.Mesh(correctPlaneGeo, correctMaterial);
+        correctPlane.rotation.x = Math.PI / 2; // XZ plane
+        correctPlane.position.y = 0;
+        
+        const correctRingGeo = new THREE.RingGeometry(1.2, 1.55, 32);
+        const correctRingMat = new THREE.MeshStandardMaterial({ color: 0x66ccff, emissive: 0x2288aa, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+        const correctRing = new THREE.Mesh(correctRingGeo, correctRingMat);
+        correctRing.rotation.x = Math.PI / 2;
+        correctRing.position.y = 0.01;
+        
+        const correctGrid = new THREE.GridHelper(2.6, 12, 0x88ccff, 0x4488aa);
+        correctGrid.position.y = 0.005;
+        correctGrid.material.transparent = true;
+        correctGrid.material.opacity = 0;
+        
+        scene.add(wrongPlane, wrongRing, correctPlane, correctRing, correctGrid);
+        
+        // --- Reflection ghost (semi-transparent molecule) ---
+        const ghostGroup = new THREE.Group();
+        scene.add(ghostGroup);
+        
+        function createGhostAtom(posVec, color, radius, opacity = 0.5) {
+            const mat = new THREE.MeshStandardMaterial({ color: color, transparent: true, opacity: opacity, emissive: 0x000000 });
+            const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 32), mat);
+            mesh.position.copy(posVec);
+            return mesh;
+        }
+        
+        let ghostAtoms = [];
+        
+        function reflectPoint(p, normal, constant) {
+            const dot = p.x*normal.x + p.y*normal.y + p.z*normal.z;
+            const dist = dot - constant;
+            return p.clone().sub(normal.clone().multiplyScalar(2 * dist));
+        }
+        
+        function updateGhostForWrongPlane() {
+            const currentPos = {
+                c1: c1.position,
+                c2: c2.position,
+                br: br.position,
+                cl: cl.position,
+                h1: h1.position,
+                h2: h2.position
+            };
+            const normal = new THREE.Vector3(1, 0, 0);
+            const constVal = 0;
+            const reflected = {
+                c1: reflectPoint(currentPos.c1, normal, constVal),
+                c2: reflectPoint(currentPos.c2, normal, constVal),
+                br: reflectPoint(currentPos.br, normal, constVal),
+                cl: reflectPoint(currentPos.cl, normal, constVal),
+                h1: reflectPoint(currentPos.h1, normal, constVal),
+                h2: reflectPoint(currentPos.h2, normal, constVal)
+            };
+            ghostAtoms.forEach(atom => ghostGroup.remove(atom));
+            ghostAtoms = [];
+            ghostAtoms.push(createGhostAtom(reflected.c1, 0x888888, 0.32, 0.5));
+            ghostAtoms.push(createGhostAtom(reflected.c2, 0x888888, 0.32, 0.5));
+            ghostAtoms.push(createGhostAtom(reflected.br, 0xaa5533, 0.45, 0.5));
+            ghostAtoms.push(createGhostAtom(reflected.cl, 0x66cc66, 0.42, 0.5));
+            ghostAtoms.push(createGhostAtom(reflected.h1, 0xaaddff, 0.24, 0.5));
+            ghostAtoms.push(createGhostAtom(reflected.h2, 0xaaddff, 0.24, 0.5));
+            ghostAtoms.forEach(atom => ghostGroup.add(atom));
+        }
+        
+        function updateGhostForCorrectPlane() {
+            const currentPos = {
+                c1: c1.position,
+                c2: c2.position,
+                br: br.position,
+                cl: cl.position,
+                h1: h1.position,
+                h2: h2.position
+            };
+            const normal = new THREE.Vector3(0, 1, 0);
+            const constVal = 0;
+            const reflected = {
+                c1: reflectPoint(currentPos.c1, normal, constVal),
+                c2: reflectPoint(currentPos.c2, normal, constVal),
+                br: reflectPoint(currentPos.br, normal, constVal),
+                cl: reflectPoint(currentPos.cl, normal, constVal),
+                h1: reflectPoint(currentPos.h1, normal, constVal),
+                h2: reflectPoint(currentPos.h2, normal, constVal)
+            };
+            ghostAtoms.forEach(atom => ghostGroup.remove(atom));
+            ghostAtoms = [];
+            ghostAtoms.push(createGhostAtom(reflected.c1, 0x888888, 0.32, 0.45));
+            ghostAtoms.push(createGhostAtom(reflected.c2, 0x888888, 0.32, 0.45));
+            ghostAtoms.push(createGhostAtom(reflected.br, 0xaa5533, 0.45, 0.45));
+            ghostAtoms.push(createGhostAtom(reflected.cl, 0x66cc66, 0.42, 0.45));
+            ghostAtoms.push(createGhostAtom(reflected.h1, 0xaaddff, 0.24, 0.45));
+            ghostAtoms.push(createGhostAtom(reflected.h2, 0xaaddff, 0.24, 0.45));
+            ghostAtoms.forEach(atom => ghostGroup.add(atom));
+        }
+        
+        // --- State: which plane is active ---
+        let activePlane = 'wrong'; // 'wrong' or 'correct'
+        
+        function setWrongPlane() {
+            if (activePlane === 'wrong') return;
+            activePlane = 'wrong';
+            // Fade in wrong plane, fade out correct plane
+            wrongMaterial.opacity = 0.35;
+            wrongRingMat.opacity = 0.5;
+            correctMaterial.opacity = 0;
+            correctRingMat.opacity = 0;
+            correctGrid.material.opacity = 0;
+            updateGhostForWrongPlane();
+            document.getElementById('plane-status').innerHTML = 'WRONG (YZ) - Mismatch';
+            document.getElementById('plane-status').style.color = '#ffaa66';
+        }
+        
+        function setCorrectPlane() {
+            if (activePlane === 'correct') return;
+            activePlane = 'correct';
+            // Fade out wrong plane, fade in correct plane
+            wrongMaterial.opacity = 0;
+            wrongRingMat.opacity = 0;
+            correctMaterial.opacity = 0.35;
+            correctRingMat.opacity = 0.28;
+            correctGrid.material.opacity = 0.18;
+            updateGhostForCorrectPlane();
+            document.getElementById('plane-status').innerHTML = 'CORRECT (XZ) - Perfect reflection (Cs)';
+            document.getElementById('plane-status').style.color = '#88ffaa';
+        }
+        
+        // Buttons
+        document.getElementById('show-correct-btn').addEventListener('click', setCorrectPlane);
+        document.getElementById('show-wrong-btn').addEventListener('click', setWrongPlane);
+        
+        // Initial state: wrong plane visible, correct hidden
+        wrongMaterial.opacity = 0.35;
+        wrongRingMat.opacity = 0.5;
+        correctMaterial.opacity = 0;
+        correctRingMat.opacity = 0;
+        correctGrid.material.opacity = 0;
+        updateGhostForWrongPlane();
+        ghostGroup.visible = true;
+        
+        // ========== Symmetric Vibration (preserves both planes? Actually correct plane is XZ, vibration stays within XZ) ==========
+        const origPositions = {
+            c1: refPos.c1.clone(),
+            c2: refPos.c2.clone(),
+            br: refPos.br.clone(),
+            cl: refPos.cl.clone(),
+            h1: refPos.h1.clone(),
+            h2: refPos.h2.clone()
+        };
+        
+        let time = 0;
+        
+        // Floating particles for ambiance
+        const particleCount = 400;
+        const particleGeo = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+            particlePositions[i*3] = (Math.random() - 0.5) * 5;
+            particlePositions[i*3+1] = (Math.random() - 0.5) * 3;
+            particlePositions[i*3+2] = (Math.random() - 0.5) * 4;
+        }
+        particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particleMat = new THREE.PointsMaterial({ color: 0x77aaff, size: 0.02, transparent: true, opacity: 0.3 });
+        const ambientParticles = new THREE.Points(particleGeo, particleMat);
+        scene.add(ambientParticles);
+        
+        // --- Animation Loop ---
+        function animate() {
+            const now = performance.now() / 1000;
+            time = now;
+            
+            // Symmetric vibration (within XZ plane)
+            const stretchAmp = 0.045;
+            const stretchFreq = 2.1;
+            const stretch = Math.sin(time * stretchFreq) * stretchAmp;
+            const rockAmp = 0.05;
+            const rockFreq = 1.7;
+            const rock = Math.sin(time * rockFreq) * rockAmp;
+            
+            const c1NewX = origPositions.c1.x - stretch * 0.5;
+            const c2NewX = origPositions.c2.x + stretch * 0.5;
+            c1.position.x = c1NewX;
+            c2.position.x = c2NewX;
+            
+            const brZ = origPositions.br.z + rock * 0.8 + stretch * 0.2;
+            const clZ = origPositions.cl.z - rock * 0.8 - stretch * 0.2;
+            br.position.z = brZ;
+            cl.position.z = clZ;
+            
+            const h1Z = origPositions.h1.z - rock * 0.6 - stretch * 0.15;
+            const h2Z = origPositions.h2.z + rock * 0.6 + stretch * 0.15;
+            h1.position.z = h1Z;
+            h2.position.z = h2Z;
+            
+            h1.position.x = c1.position.x;
+            h2.position.x = c2.position.x;
+            
+            // Update CSS2D labels
+            brLabel.position.copy(br.position);
+            brLabel.position.y += 0.45;
+            clLabel.position.copy(cl.position);
+            clLabel.position.y += 0.42;
+            h1Label.position.copy(h1.position);
+            h1Label.position.y += 0.28;
+            h2Label.position.copy(h2.position);
+            h2Label.position.y += 0.28;
+            c1Label.position.copy(c1.position);
+            c1Label.position.y += 0.38;
+            c2Label.position.copy(c2.position);
+            c2Label.position.y += 0.38;
+            
+            refreshBonds();
+            
+            // Update ghost according to active plane
+            if (activePlane === 'wrong') {
+                updateGhostForWrongPlane();
+            } else {
+                updateGhostForCorrectPlane();
+            }
+            
+            // Ghost group follows molecule's rotation
+            ghostGroup.rotation.copy(molGroup.rotation);
+            
+            // Gentle overall rotation of molecule
+            molGroup.rotation.y = Math.sin(time * 0.12) * 0.12;
+            molGroup.rotation.x = Math.sin(time * 0.15) * 0.06;
+            
+            stars.rotation.y += 0.0005;
+            stars.rotation.x += 0.0003;
+            ambientParticles.rotation.y += 0.001;
+            
+            controls.update();
+            renderer.render(scene, camera);
+            labelRenderer.render(scene, camera);
+            
+            requestAnimationFrame(animate);
+        }
+        
+        animate();
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        console.log('Initial: wrong plane (YZ). Click buttons to toggle between wrong and correct mirror plane.');
+    </script>
+</body>
+</html>
